@@ -19,7 +19,8 @@ class InvalidInvite(Exception):
 
 class Group(models.Model):
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True)
-    name = models.CharField(max_length=128, unique=True)
+    # Not unique: groups are private, so names mustn't clash with (or reveal) other people's groups.
+    name = models.CharField(max_length=128)
     description = models.TextField(blank=True)
     creator = models.ForeignKey(User, related_name="created_groups", on_delete=models.CASCADE)
     members = models.ManyToManyField(User, related_name="subscribed_groups", blank=True)

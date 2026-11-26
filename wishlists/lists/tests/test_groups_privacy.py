@@ -3,8 +3,6 @@ import uuid
 
 # Django Imports
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError
 from django.test import TestCase
 
 # Local
@@ -136,14 +134,14 @@ class GroupModelTest(TestCase):
         group = Group.objects.create(creator=self.creator, name="Board Gamers Guild")
         self.assertEqual(str(group), "Board Gamers Guild")
 
-    def test_group_name_unique_constraint(self):
-        """Group name must be unique across the application."""
+    def test_group_names_need_not_be_unique(self):
+        """Groups are private, so two groups may share a name without clashing or revealing each other."""
         Group = _get_group_model()
-        Group.objects.create(creator=self.creator, name="Duplicate Name")
-        with self.assertRaises((IntegrityError, ValidationError)):
-            duplicate = Group(creator=self.creator, name="Duplicate Name")
-            duplicate.full_clean()
-            duplicate.save()
+        Group.objects.create(creator=self.creator, name="Family")
+        duplicate = Group(creator=self.creator, name="Family")
+        duplicate.full_clean()
+        duplicate.save()
+        self.assertEqual(Group.objects.filter(name="Family").count(), 2)
 
     def test_group_members_many_to_many(self):
         """Group can have multiple members; reverse relation accessible via subscribed_groups."""
@@ -508,14 +506,15 @@ class GroupViewTest(TestCase):
             "Creator must be automatically added to group members upon creation.",
         )
 
-    def test_create_group_duplicate_name_fails_validation(self):
-        """POST /groups/create/ with existing name fails validation and does not duplicate."""
+    def test_create_group_with_existing_name_succeeds(self):
+        """POST /groups/create/ with another user's group name creates a separate group."""
         Group = _get_group_model()
         self.client.force_login(self.user2)
-        initial_count = Group.objects.count()
-        response = self.client.post("/groups/create/", data={"name": "Book Lovers", "description": "Duplicate"})
-        self.assertEqual(Group.objects.count(), initial_count)
-        self.assertIn(response.status_code, [200, 400])
+        response = self.client.post("/groups/create/", data={"name": "Book Lovers", "description": "Mine"})
+        new_group = Group.objects.get(name="Book Lovers", creator=self.user2)
+        self.assertRedirects(response, f"/groups/{new_group.uuid}/")
+        self.assertNotEqual(new_group, self.group)
+        self.assertEqual(Group.objects.filter(name="Book Lovers").count(), 2)
 
     def test_create_group_empty_name_fails_validation(self):
         """POST /groups/create/ with empty name fails validation."""

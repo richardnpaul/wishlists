@@ -47,12 +47,11 @@ class GroupFormAdversarialTest(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("name", form.errors)
 
-    def test_group_form_duplicate_name_rejected(self):
-        """Duplicate group name must fail validation against existing database records."""
+    def test_group_form_duplicate_name_allowed(self):
+        """An existing group's name doesn't block a new group (and the form doesn't reveal it exists)."""
         Group.objects.create(name="Unique Hackers", creator=self.user)
         form = GroupForm(data={"name": "Unique Hackers", "description": "Another hacker group"})
-        self.assertFalse(form.is_valid())
-        self.assertIn("name", form.errors)
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_group_form_empty_description_allowed(self):
         """Description is optional and blank description must be valid."""
@@ -451,16 +450,16 @@ class GroupViewsAndRedirectionAdversarialTest(TestCase):
         self.client.force_login(self.user)
         self.group = Group.objects.create(name="Existing Group", creator=self.other_user)
 
-    def test_group_create_duplicate_name_returns_400_with_form_errors(self):
-        """POSTing a duplicate group name to group_create returns HTTP 400 with form error."""
+    def test_group_create_with_other_users_group_name_succeeds(self):
+        """POSTing another user's group name creates a new group owned by me."""
         response = self.client.post(
             reverse("group_create"),
             data={"name": "Existing Group", "description": "Duplicate test"},
         )
-        self.assertEqual(response.status_code, 400)
-        form = response.context["form"]
-        self.assertFalse(form.is_valid())
-        self.assertIn("name", form.errors)
+        mine = Group.objects.get(name="Existing Group", creator=self.user)
+        self.assertRedirects(response, reverse("group_detail", kwargs={"group_uuid": mine.uuid}))
+        self.assertTrue(mine.is_member(self.user))
+        self.assertFalse(self.group.is_member(self.user))
 
     def test_privacy_form_invalid_group_pk_rejected(self):
         """POSTing invalid/non-existent group PK fails form validation."""
