@@ -15,7 +15,7 @@ ENV PATH="/venv/bin:$PATH"
 
 COPY --chown=wishlists:wishlists pyproject.toml /app/
 
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir . .[production]
 
 
 FROM python:3.15-slim AS production
@@ -76,12 +76,12 @@ RUN apt-get update && \
 
 # Debian doesn't package geckodriver, so fetch the pinned release for this CPU architecture.
 RUN case "${TARGETARCH:-amd64}" in \
-        amd64) gecko_arch=linux64 ;; \
-        arm64) gecko_arch=linux-aarch64 ;; \
-        *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    amd64) gecko_arch=linux64 ;; \
+    arm64) gecko_arch=linux-aarch64 ;; \
+    *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
     && wget -qO- "https://github.com/mozilla/geckodriver/releases/download/v${GECKODRIVER_VERSION}/geckodriver-v${GECKODRIVER_VERSION}-${gecko_arch}.tar.gz" \
-        | tar -xz -C /usr/local/bin geckodriver \
+    | tar -xz -C /usr/local/bin geckodriver \
     && chmod +x /usr/local/bin/geckodriver \
     && geckodriver --version | head -1 \
     && firefox-esr --version
