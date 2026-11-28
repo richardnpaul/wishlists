@@ -111,7 +111,9 @@ class GroupJoinViewTest(TestCase):
         self.client.force_login(self.creator)
         response = self.client.get(reverse("group_detail", args=[self.group.uuid]))
         self.assertContains(response, "/groups/join/")
-        self.assertIn(response.context["invite_url"].split("/groups/join/")[1].rstrip("/"), self.url)
+        # Tokens embed a timestamp, so compare what the link resolves to rather than the exact string.
+        token = response.context["invite_url"].split("/groups/join/")[1].rstrip("/")
+        self.assertEqual(Group.from_invite_token(token), self.group)
 
         self.group.members.add(self.joiner)
         self.client.force_login(self.joiner)

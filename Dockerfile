@@ -59,3 +59,39 @@ RUN pip install --no-cache-dir ".[dev]"
 WORKDIR /app/wishlists
 
 CMD ["/app/wishlists/manage.py", "runserver", "0.0.0.0:8000"]
+
+
+# Dev image plus a headless browser for the Selenium functional tests (docker-compose.test.yml).
+FROM dev AS test
+
+ARG TARGETARCH
+ARG GECKODRIVER_VERSION=0.36.0
+
+USER root
+# Selenium looks for "firefox" on PATH, which the firefox-esr package may only provide as "firefox-esr".
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends firefox-esr \
+    && rm -rf /var/lib/apt/lists/* \
+    && { command -v firefox >/dev/null || ln -s /usr/bin/firefox-esr /usr/local/bin/firefox; }
+
+# Debian doesn't package geckodriver, so fetch the pinned release for this CPU architecture.
+RUN case "${TARGETARCH:-amd64}" in \
+        amd64) gecko_arch=linux64 ;; \
+        arm64) gecko_arch=linux-aarch64 ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+    && wget -qO- "https://github.com/mozilla/geckodriver/releases/download/v${GECKODRIVER_VERSION}/geckodriver-v${GECKODRIVER_VERSION}-${gecko_arch}.tar.gz" \
+        | tar -xz -C /usr/local/bin geckodriver \
+    && chmod +x /usr/local/bin/geckodriver \
+    && geckodriver --version | head -1 \
+    && firefox-esr --version
+
+USER wishlists
+
+# Use the browser and driver installed above rather than letting Selenium Manager download its own,
+# and make functional tests fail (not skip) if the browser can't start.
+ENV SE_OFFLINE=true \
+    MOZ_HEADLESS=1 \
+    REQUIRE_BROWSER=1
+
+CMD ["python", "manage.py", "test", "accounts", "lists", "functional_tests", "--settings=wishlists.settings.compose"]

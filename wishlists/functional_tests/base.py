@@ -1,4 +1,5 @@
 # Standard Library Imports
+import os
 import time
 
 # Django Imports
@@ -41,6 +42,9 @@ class FunctionalTest(StaticLiveServerTestCase):
         try:
             self.browser = self.create_browser()
         except Exception as e:
+            # The test container (docker-compose.test.yml) sets REQUIRE_BROWSER so a broken browser fails loudly.
+            if os.environ.get("REQUIRE_BROWSER"):
+                raise
             self.skipTest(f"Browser not available: {e}")
 
     def tearDown(self):

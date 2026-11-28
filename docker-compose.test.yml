@@ -1,0 +1,41 @@
+# Runs the full test suite, including the Selenium functional tests, in a container with Firefox ESR and
+# geckodriver installed. It uses its own throwaway database and publishes no ports, so it can run alongside
+# docker-compose.dev.yml or the devcontainer.
+#
+#   docker compose -f docker-compose.test.yml build
+#   docker compose -f docker-compose.test.yml run --rm tests
+#   docker compose -f docker-compose.test.yml run --rm tests python manage.py test functional_tests -v 2 --settings=wishlists.settings.compose
+#   docker compose -f docker-compose.test.yml down
+services:
+  tests:
+    image: django:test
+    build:
+      context: .
+      target: test
+    volumes:
+      # Run against the working tree, so code changes don't need a rebuild.
+      - ./:/app
+    working_dir: /app/wishlists
+    environment:
+      - POSTGRES_HOST=db
+      - EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend
+    # Firefox needs more shared memory than Docker's 64MB default.
+    shm_size: 2gb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      - POSTGRES_DB=wishlists
+      - POSTGRES_USER=wishlists
+      - POSTGRES_PASSWORD=wishlists
+    # Test data is disposable: keep it in memory.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wishlists -d wishlists"]
+      interval: 2s
+      timeout: 5s
+      retries: 15

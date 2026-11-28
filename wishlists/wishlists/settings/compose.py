@@ -82,5 +82,14 @@ LOGGING = {
             "level": "DEBUG",
             "propagate": True,
         },
+        # At DEBUG this logs a full traceback whenever a template tests an optional variable the view didn't
+        # pass (e.g. {% if group %} on the create page), which buries real output. Real template errors still
+        # surface at INFO and above.
+        "django.template": {
+            "level": "INFO",
+        },
+        "django.request": {
+            "level": "ERROR",
+        },
     },
 }
