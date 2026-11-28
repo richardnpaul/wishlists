@@ -3,8 +3,6 @@ import uuid
 
 # Django Imports
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError
 from django.test import TestCase
 
 # Local
@@ -136,14 +134,14 @@ class GroupModelTest(TestCase):
         group = Group.objects.create(creator=self.creator, name="Board Gamers Guild")
         self.assertEqual(str(group), "Board Gamers Guild")
 
-    def test_group_name_unique_constraint(self):
-        """Group name must be unique across the application."""
+    def test_group_names_need_not_be_unique(self):
+        """Groups are private, so two groups may share a name without clashing or revealing each other."""
         Group = _get_group_model()
-        Group.objects.create(creator=self.creator, name="Duplicate Name")
-        with self.assertRaises((IntegrityError, ValidationError)):
-            duplicate = Group(creator=self.creator, name="Duplicate Name")
-            duplicate.full_clean()
-            duplicate.save()
+        Group.objects.create(creator=self.creator, name="Family")
+        duplicate = Group(creator=self.creator, name="Family")
+        duplicate.full_clean()
+        duplicate.save()
+        self.assertEqual(Group.objects.filter(name="Family").count(), 2)
 
     def test_group_members_many_to_many(self):
         """Group can have multiple members; reverse relation accessible via subscribed_groups."""
@@ -448,8 +446,8 @@ class WishlistAccessControlViewTest(TestCase):
 # ==============================================================================
 
 
-class GroupDiscoveryAndSubscriptionViewTest(TestCase):
-    """View tests for /groups/, /groups/create/, /groups/<uuid>/, subscribe and unsubscribe."""
+class GroupViewTest(TestCase):
+    """View tests for /groups/, /groups/create/, /groups/<uuid>/ and leaving a group."""
 
     def setUp(self):
         Group = _get_group_model()
@@ -508,14 +506,15 @@ class GroupDiscoveryAndSubscriptionViewTest(TestCase):
             "Creator must be automatically added to group members upon creation.",
         )
 
-    def test_create_group_duplicate_name_fails_validation(self):
-        """POST /groups/create/ with existing name fails validation and does not duplicate."""
+    def test_create_group_with_existing_name_succeeds(self):
+        """POST /groups/create/ with another user's group name creates a separate group."""
         Group = _get_group_model()
         self.client.force_login(self.user2)
-        initial_count = Group.objects.count()
-        response = self.client.post("/groups/create/", data={"name": "Book Lovers", "description": "Duplicate"})
-        self.assertEqual(Group.objects.count(), initial_count)
-        self.assertIn(response.status_code, [200, 400])
+        response = self.client.post("/groups/create/", data={"name": "Book Lovers", "description": "Mine"})
+        new_group = Group.objects.get(name="Book Lovers", creator=self.user2)
+        self.assertRedirects(response, f"/groups/{new_group.uuid}/")
+        self.assertNotEqual(new_group, self.group)
+        self.assertEqual(Group.objects.filter(name="Book Lovers").count(), 2)
 
     def test_create_group_empty_name_fails_validation(self):
         """POST /groups/create/ with empty name fails validation."""
@@ -534,23 +533,23 @@ class GroupDiscoveryAndSubscriptionViewTest(TestCase):
         self.assertContains(response, "Book Lovers")
         self.assertContains(response, self.user1.username)
 
-    def test_group_subscribe_post_adds_user_to_members(self):
-        """POST /groups/<uuid>/subscribe/ subscribes logged-in user to group."""
+    def test_group_detail_forbidden_for_non_member(self):
+        """Groups are invite-only: a non-member can't see the group page."""
         self.client.force_login(self.user2)
+        response = self.client.get(f"/groups/{self.group.uuid}/")
+        self.assertEqual(response.status_code, 403)
+
+    def test_member_can_leave_group(self):
+        """POST /groups/<uuid>/leave/ removes the logged-in member."""
+        self.group.members.add(self.user2)
+        self.client.force_login(self.user2)
+        response = self.client.post(f"/groups/{self.group.uuid}/leave/")
+        self.assertEqual(response.status_code, 302)
         self.assertFalse(self.group.members.filter(id=self.user2.id).exists())
 
-        response = self.client.post(f"/groups/{self.group.uuid}/subscribe/")
-        self.assertIn(response.status_code, [200, 302])
-        self.assertTrue(self.group.members.filter(id=self.user2.id).exists())
-
-    def test_group_unsubscribe_post_removes_user_from_members(self):
-        """POST /groups/<uuid>/unsubscribe/ removes logged-in user from group members."""
-        self.group.members.add(self.user2)
-        self.assertTrue(self.group.members.filter(id=self.user2.id).exists())
-
+    def test_old_subscribe_urls_are_gone(self):
         self.client.force_login(self.user2)
-        response = self.client.post(f"/groups/{self.group.uuid}/unsubscribe/")
-        self.assertIn(response.status_code, [200, 302])
+        self.assertEqual(self.client.post(f"/groups/{self.group.uuid}/subscribe/").status_code, 404)
         self.assertFalse(self.group.members.filter(id=self.user2.id).exists())
 
 
