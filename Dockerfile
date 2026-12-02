@@ -20,12 +20,19 @@ RUN pip install --no-cache-dir . .[production]
 
 FROM python:3.15-slim AS production
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 libxml2 && \
+    rm -rf /var/lib/apt/lists/*
+
 RUN useradd --create-home --shell /bin/bash --home-dir /app wishlists
+RUN mkdir -m 0755 /static && chown -R wishlists:wishlists /static
+
 USER wishlists
 WORKDIR /app
 
 COPY --chown=wishlists:wishlists --from=build_base /venv /venv
 ENV PATH="/venv/bin:$PATH"
+
 
 COPY --chown=wishlists:wishlists . /app
 RUN pip install --no-cache-dir ".[production]"
