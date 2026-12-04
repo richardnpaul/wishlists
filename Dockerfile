@@ -21,13 +21,12 @@ RUN pip install --no-cache-dir . .[production]
 ##### Prod Image #####
 ######################
 FROM python:3.15-slim AS production
-ARG UID=1000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 libxml2 && \
+    libpq5 libxml2 media-types && \
     rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home --uid ${UID} --shell /bin/bash --home-dir /app wishlists
+RUN useradd --create-home --shell /bin/bash --home-dir /app wishlists
 RUN mkdir -m 0755 /static && chown -R wishlists:wishlists /static
 
 USER wishlists
