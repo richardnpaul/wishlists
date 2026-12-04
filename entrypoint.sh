@@ -14,7 +14,7 @@ case $1 in
     local)
         nohup ./manage.py collectstatic --noinput --settings=wishlists.settings.local &
         nohup ./manage.py migrate --noinput --settings=wishlists.settings.local &
-        exec /venv/bin/uwsgi --ini uwsgi.ini ;;
+        exec /venv/bin/uwsgi --ini /app/uwsgi.ini ;;
     migrate)
         exec ./manage.py migrate --noinput --settings=wishlists.settings.prod ;;
     *)
