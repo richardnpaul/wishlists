@@ -51,9 +51,21 @@ def archive_list(request, wishlist_uuid):
 
 
 @login_required
+@require_POST
+def unarchive_list(request, wishlist_uuid):
+    wishlist = get_object_or_404(Wishlist, uuid=wishlist_uuid)
+    if wishlist.owner != request.user:
+        raise PermissionDenied
+    if wishlist.archived:
+        wishlist.archived = False
+        wishlist.save()
+    return redirect("view_my_lists")
+
+
+@login_required
 @require_safe
 def view_my_lists(request):
-    lists = Wishlist.objects.filter(owner=request.user)
+    lists = Wishlist.objects.filter(owner=request.user, archived=False)
     # Lists shared with me through my groups (public lists elsewhere aren't "shared with me").
     shared_lists = (
         Wishlist.objects.filter(archived=False, groups__members=request.user)
@@ -72,6 +84,17 @@ def view_my_lists(request):
             "wishlist_form": WishListForm(),
             "login_form": LoginForm(),
         },
+    )
+
+
+@login_required
+@require_safe
+def view_archived_lists(request):
+    lists = Wishlist.objects.filter(owner=request.user, archived=True)
+    return render(
+        request,
+        "archived_lists.html",
+        {"lists": lists, "login_form": LoginForm()},
     )
 
 

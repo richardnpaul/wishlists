@@ -1,0 +1,28 @@
+{% extends 'lists.base.html' %}
+
+{% block header_text %}Archived wishlists{% endblock %}
+
+{% block main %}
+<p><a href="{% url 'view_my_lists' %}">Back to My Lists</a></p>
+{% endblock %}
+
+{% block table %}
+    {% if lists %}
+    <table class="table">
+        {% for wishlist in lists %}
+        <tr>
+            <td>{{ wishlist.title }}</td>
+            <td>
+                <a href="{% url 'view_list' wishlist.uuid %}" class="btn btn-primary float-right" role="button">View</a>
+                <form method="POST" action="{% url 'unarchive_list' wishlist.uuid %}">
+                    {% csrf_token %}
+                    <input class="btn btn-success float-right mr-2" type="submit" value="Unarchive" role="button" />
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p class="text-muted">You have no archived wishlists.</p>
+    {% endif %}
+{% endblock %}

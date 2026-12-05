@@ -294,6 +294,52 @@ class ListPagesTest(TestCase):
         Wishlist.objects.create(owner=self.owner, title="Olive's secret list")
         Wishlist.objects.create(owner=self.stranger, title="Sid's private list")
 
+    def test_my_lists_excludes_archived_wishlists_and_links_to_archives(self):
+        archived = Wishlist.objects.create(owner=self.owner, title="Olive's archived list", archived=True)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("view_my_lists"))
+
+        self.assertNotIn(archived, response.context["lists"])
+        self.assertNotContains(response, archived.title)
+        self.assertContains(response, reverse("view_archived_lists"))
+
+    def test_archived_lists_page_shows_only_my_archived_wishlists(self):
+        archived = Wishlist.objects.create(owner=self.owner, title="Olive's archived list", archived=True)
+        Wishlist.objects.create(owner=self.owner, title="Olive's active list")
+        Wishlist.objects.create(owner=self.stranger, title="Sid's archived list", archived=True)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("view_archived_lists"))
+
+        self.assertEqual(list(response.context["lists"]), [archived])
+        self.assertContains(response, "Olive&#x27;s archived list")
+        self.assertContains(response, reverse("unarchive_list", args=[archived.uuid]))
+        self.assertNotContains(response, "Sid's archived list")
+        self.assertNotContains(response, "Olive's active list")
+
+    def test_owner_can_unarchive_wishlist(self):
+        archived = Wishlist.objects.create(owner=self.owner, title="Olive's archived list", archived=True)
+        self.client.force_login(self.owner)
+
+        response = self.client.post(reverse("unarchive_list", args=[archived.uuid]))
+
+        self.assertRedirects(response, reverse("view_my_lists"))
+        archived.refresh_from_db()
+        self.assertFalse(archived.archived)
+        active_lists = self.client.get(reverse("view_my_lists"))
+        self.assertContains(active_lists, "Olive&#x27;s archived list")
+
+    def test_non_owner_cannot_unarchive_wishlist(self):
+        archived = Wishlist.objects.create(owner=self.owner, title="Olive's archived list", archived=True)
+        self.client.force_login(self.member)
+
+        response = self.client.post(reverse("unarchive_list", args=[archived.uuid]))
+
+        self.assertEqual(response.status_code, 403)
+        archived.refresh_from_db()
+        self.assertTrue(archived.archived)
+
     def test_shared_with_me_lists_group_shared_lists(self):
         self.client.force_login(self.member)
         response = self.client.get(reverse("view_my_lists"))
