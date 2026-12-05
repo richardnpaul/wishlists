@@ -17,11 +17,13 @@ COPY --chown=wishlists:wishlists pyproject.toml /app/
 
 RUN pip install --no-cache-dir . .[production]
 
-
+######################
+##### Prod Image #####
+######################
 FROM python:3.15-slim AS production
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 libxml2 && \
+    libpq5 libxml2 media-types && \
     rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --shell /bin/bash --home-dir /app wishlists
@@ -33,13 +35,14 @@ WORKDIR /app
 COPY --chown=wishlists:wishlists --from=build_base /venv /venv
 ENV PATH="/venv/bin:$PATH"
 
-
 COPY --chown=wishlists:wishlists . /app
 RUN pip install --no-cache-dir ".[production]"
 
 CMD ["uwsgi", "--ini", "uwsgi.ini"]
 
-
+#####################
+##### Dev Image #####
+#####################
 FROM python:3.15 AS dev
 
 RUN wget -qO /usr/bin/uwsgitop https://raw.githubusercontent.com/xrmx/uwsgitop/refs/heads/master/uwsgitop \
@@ -67,7 +70,9 @@ WORKDIR /app/wishlists
 
 CMD ["/app/wishlists/manage.py", "runserver", "0.0.0.0:8000"]
 
-
+######################
+##### Test Image #####
+######################
 # Dev image plus a headless browser for the Selenium functional tests (docker-compose.test.yml).
 FROM dev AS test
 
