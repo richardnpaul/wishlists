@@ -15,6 +15,9 @@
                             <input class="btn btn-primary align-center mt-3" role="button" type="submit" value="Create Wishlist" />
                         </form>
                         {% endif %}
+                        {% if not list_owner %}
+                        <p class="text-right mt-3 mb-0"><a href="{% url 'view_archived_lists' %}">View archived wishlists</a></p>
+                        {% endif %}
 {% endblock %}
 
 {% block table %}
@@ -22,12 +25,12 @@
                     <table class="table">
                         {% for wishlist in lists %}
                         <tr>
-                            <td>{% if wishlist.archived %}<del>{{ wishlist.title }}</del> - ARCHIVED{% else %}{{ wishlist.title }}{% endif %}</td>
+                            <td>{{ wishlist.title }}</td>
                             <td><a href="{% url 'view_list' wishlist.uuid %}" class="btn btn-primary float-right" role="button">View</a>
                                 {% if user == wishlist.owner %}
                                 <form method="POST" action="{% url 'archive_list' wishlist.uuid %}">
                                     {% csrf_token %}
-                                    <input class="btn btn-danger float-right mr-2{% if wishlist.archived %} disabled{% endif %}" type="submit" value="Archive" role="button"{% if wishlist.archived %} disabled{% endif %} />
+                                    <input class="btn btn-danger float-right mr-2" type="submit" value="Archive" role="button" />
                                 </form>
                                 {% endif %}
                             </td>
