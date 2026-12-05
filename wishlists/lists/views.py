@@ -20,10 +20,13 @@ from .models import Group, InvalidInvite, Item, Wishlist, can_view_wishlist
 
 @require_safe
 def home_page(request):
+    wishlists = Wishlist.objects.none()
+    if request.user.is_authenticated:
+        wishlists = Wishlist.objects.filter(owner=request.user)
     return render(
         request,
         "home.html",
-        {"wishlist_form": WishListForm(), "login_form": LoginForm()},
+        {"wishlists": wishlists, "wishlist_form": WishListForm(), "login_form": LoginForm()},
     )
 
 

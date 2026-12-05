@@ -4,7 +4,7 @@ from django.test import TestCase
 
 # Local
 from ..forms import WishListForm
-from ..models import Item, Wishlist
+from ..models import Group, Item, Wishlist
 
 
 class HomePageTest(TestCase):
@@ -15,6 +15,22 @@ class HomePageTest(TestCase):
     def test_home_page_uses_wishlist_form(self):
         response = self.client.get("/")
         self.assertIsInstance(response.context["wishlist_form"], WishListForm)
+
+    def test_home_page_shows_only_owned_wishlists(self):
+        user = User.objects.create_user(username="homeuser", password="password")
+        other_user = User.objects.create_user(username="otheruser", password="password")
+        owned = Wishlist.objects.create(owner=user, title="My wishlist")
+        shared = Wishlist.objects.create(owner=other_user, title="Shared wishlist")
+        group = Group.objects.create(creator=other_user, name="Shared group")
+        group.members.add(user)
+        shared.groups.add(group)
+        self.client.force_login(user)
+
+        response = self.client.get("/")
+
+        self.assertContains(response, owned.title)
+        self.assertNotContains(response, shared.title)
+        self.assertEqual(list(response.context["wishlists"]), [owned])
 
 
 class NewListTest(TestCase):
