@@ -134,6 +134,14 @@ STATIC_URL = "static/"
 GROUP_INVITE_MAX_AGE = 60 * 60 * 24 * 7
 
 
+# Behind a TLS-terminating reverse proxy uWSGI only sees plain HTTP, so trust the
+# proxy's X-Forwarded-Proto header to tell Django the original scheme. This makes
+# request.is_secure() (and so emailed activation/password reset links) use https in
+# prod and http in local dev, where no proxy sets the header.
+# The proxy must set/overwrite this header, never pass through a client-supplied one.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+
 # Outbound email settings
 
 # Console email backend for dev

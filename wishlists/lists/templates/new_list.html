@@ -2,7 +2,7 @@
 
 {% block header_text %}
     {% if user.is_authenticated %}
-        {% if user.wishlist_set.all %}
+        {% if wishlists %}
             Your lists
         {% else %}
             Start a new wishlist
@@ -27,7 +27,7 @@
                         </form>
                         <hr />
                         <table class="table">
-                            {% for wishlist in user.wishlist_set.all %}
+                            {% for wishlist in wishlists %}
                             <tr>
                                 <td><a href="{% url 'view_list' wishlist.uuid %}">{{ wishlist.uuid }}</a></td>
                                 <td><a class="btn btn-primary float-right " role="button" href="{% url 'edit_list' wishlist.uuid %}">Edit</a></td>

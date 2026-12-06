@@ -22,7 +22,7 @@ from .models import Group, InvalidInvite, Item, Wishlist, can_view_wishlist
 def home_page(request):
     wishlists = Wishlist.objects.none()
     if request.user.is_authenticated:
-        wishlists = Wishlist.objects.filter(owner=request.user)
+        wishlists = Wishlist.objects.filter(owner=request.user, archived=False)
     return render(
         request,
         "home.html",
@@ -280,20 +280,20 @@ def return_bought_items(request):
 
 @login_required
 def new_list(request):
+    form = WishListForm()
     if request.POST:
         form = WishListForm(data=request.POST, owner=request.user)
-        if not form.is_valid():
-            return render(
-                request,
-                "new_list.html",
-                {"wishlist_form": form, "login_form": LoginForm()},
-            )
-        wishlist = form.save(as_user=request.user)
-        return redirect(f"/wishlists/{wishlist.uuid}/edit/")
+        if form.is_valid():
+            wishlist = form.save(as_user=request.user)
+            return redirect(f"/wishlists/{wishlist.uuid}/edit/")
     return render(
         request,
         "new_list.html",
-        {"wishlist_form": WishListForm(), "login_form": LoginForm()},
+        {
+            "wishlist_form": form,
+            "wishlists": Wishlist.objects.filter(owner=request.user, archived=False),
+            "login_form": LoginForm(),
+        },
     )
 
 
