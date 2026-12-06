@@ -46,7 +46,7 @@ class RememberMeFunctionalTest(FunctionalTest):
         login_dropdown.click()
 
         # Find checkbox inside dropdown
-        checkbox = self.browser.find_element(By.ID, "dropdownCheck")
+        checkbox = self.browser.find_element(By.ID, "id_remember_me")
         self.assertTrue(
             checkbox.is_selected(),
             "The 'Remember me' checkbox in navbar dropdown should be checked by default.",

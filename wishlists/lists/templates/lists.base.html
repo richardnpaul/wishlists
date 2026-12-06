@@ -36,8 +36,8 @@
                                     {{ login_form.password }}
                                 </div>
                                 <div class="form-check py-1">
-                                    <input name="remember_me" type="checkbox" class="form-check-input" id="dropdownCheck" checked>
-                                    <label class="form-check-label" for="dropdownCheck">Remember me</label>
+                                    {{ login_form.remember_me }}
+                                    <label class="form-check-label" for="{{ login_form.remember_me.id_for_label }}">Remember me</label>
                                 </div>
                                 <div class="dropdown-divider"></div>
                                 <button type="submit" class="m-0 col-12 form-row btn btn-primary text-center">Sign in</button>
