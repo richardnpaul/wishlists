@@ -1,6 +1,6 @@
 # Django Imports
 from django import forms
-from django.contrib.auth.forms import UserCreationForm  # , AuthenticationForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm, UserCreationForm  # , AuthenticationForm
 from django.contrib.auth.models import User
 
 
@@ -41,3 +41,26 @@ class RegistrationForm(UserCreationForm):
     def clean_email(self):
         data = self.cleaned_data["username"]
         return data
+
+
+class StyledPasswordResetForm(PasswordResetForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].widget.attrs.update(
+            {
+                "class": "form-control",
+                "autocomplete": "email",
+                "placeholder": "Enter your account email",
+            }
+        )
+
+
+class StyledSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].widget.attrs.update(
+            {"class": "form-control", "autocomplete": "new-password", "placeholder": "Enter a new password"}
+        )
+        self.fields["new_password2"].widget.attrs.update(
+            {"class": "form-control", "autocomplete": "new-password", "placeholder": "Enter the same password again"}
+        )

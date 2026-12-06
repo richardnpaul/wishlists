@@ -32,11 +32,32 @@ class HomePageTest(TestCase):
         self.assertNotContains(response, shared.title)
         self.assertEqual(list(response.context["wishlists"]), [owned])
 
+    def test_home_page_hides_archived_wishlists(self):
+        user = User.objects.create_user(username="homeuser", password="password")
+        active = Wishlist.objects.create(owner=user, title="Active wishlist")
+        archived = Wishlist.objects.create(owner=user, title="Archived wishlist", archived=True)
+        self.client.force_login(user)
+
+        response = self.client.get("/")
+
+        self.assertContains(response, active.title)
+        self.assertNotContains(response, archived.title)
+        self.assertEqual(list(response.context["wishlists"]), [active])
+
 
 class NewListTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="newlistuser", password="password")
         self.client.force_login(self.user)
+
+    def test_new_list_page_hides_archived_wishlists(self):
+        active = Wishlist.objects.create(owner=self.user, title="Active wishlist")
+        archived = Wishlist.objects.create(owner=self.user, title="Archived wishlist", archived=True)
+
+        response = self.client.get("/wishlists/new/")
+
+        self.assertContains(response, str(active.uuid))
+        self.assertNotContains(response, str(archived.uuid))
 
     def test_can_save_post_request(self):
         self.client.post("/wishlists/new/", data={"title": "List no.1"})

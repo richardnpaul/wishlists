@@ -29,9 +29,10 @@
                                 <div class="form-group row">
                                     <div class="col align-items-center">
                                         <strong><a class="text-center" href="{% url 'account_registration' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Click here to register</a></strong>
-                                        <!--<a class="dropdown-item" href="#">Click here to reset password</a> -->
+                                        <a class="d-block mt-2" href="{% url 'password_reset' %}">Forgot your password?</a>
                                     </div>
                                 </div>
+                                {% comment "Social login hidden for now" %}
                                 <div class="form-group row">
                                     <p class="w-100 text-center col-12">Or login with one of the providers below</p>
                                     <div class="social col align-items-center">
@@ -53,6 +54,7 @@
                                         </ul>
                                     </div>
                                 </div>
+                                {% endcomment %}
                             </div>
                         </form>
 {% endblock %}
