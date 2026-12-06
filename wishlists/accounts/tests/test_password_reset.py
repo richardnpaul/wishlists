@@ -107,3 +107,74 @@ class PasswordResetTest(TestCase):
         )
         self.assertTemplateUsed(response, "accounts/password_reset_confirm.html")
         self.assertContains(response, "Request a new reset link")
+
+    def _confirm_url(self, uidb64=None, token=None):
+        return reverse(
+            "password_reset_confirm",
+            kwargs={
+                "uidb64": uidb64 or urlsafe_base64_encode(force_bytes(self.user.pk)),
+                "token": token or default_token_generator.make_token(self.user),
+            },
+        )
+
+    def _open_reset_form(self):
+        """Follow a valid reset link; returns the URL the new-password form posts to."""
+        response = self.client.get(self._confirm_url(), follow=True)
+        self.assertTrue(response.context["validlink"])
+        return response.request["PATH_INFO"]
+
+    def test_unknown_email_gets_same_response_and_no_email(self):
+        response = self.client.post(reverse("password_reset"), {"email": "unknown@example.com"})
+        self.assertRedirects(response, reverse("password_reset_done"), fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_inactive_user_gets_no_email(self):
+        self.user.is_active = False
+        self.user.save()
+        response = self.client.post(reverse("password_reset"), {"email": self.user.email})
+        self.assertRedirects(response, reverse("password_reset_done"), fetch_redirect_response=False)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_invalid_email_format_shows_form_error(self):
+        response = self.client.post(reverse("password_reset"), {"email": "not-a-valid-email"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/password_reset_form.html")
+        self.assertFormError(response.context["form"], "email", "Enter a valid email address.")
+        self.assertContains(response, "Enter a valid email address.")
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_corrupted_uid_shows_invalid_link_message(self):
+        response = self.client.get(self._confirm_url(uidb64="not-a-real-uid"))
+        self.assertFalse(response.context["validlink"])
+        self.assertContains(response, "This password reset link is invalid or has expired")
+        self.assertNotContains(response, 'name="new_password1"')
+
+    def test_mismatched_passwords_are_rejected(self):
+        form_url = self._open_reset_form()
+        response = self.client.post(
+            form_url,
+            {"new_password1": "A-new-secure-password-2026", "new_password2": "A-different-password-2026"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "accounts/password_reset_confirm.html")
+        self.assertContains(response, "The two password fields")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Original-password-123"))
+
+    def test_reset_link_cannot_be_reused(self):
+        reset_url = self._confirm_url()
+        form_url = self._open_reset_form()
+        self.client.post(
+            form_url,
+            {"new_password1": "A-new-secure-password-2026", "new_password2": "A-new-secure-password-2026"},
+        )
+
+        response = self.client.get(reset_url, follow=True)
+        self.assertFalse(response.context["validlink"])
+        self.assertContains(response, "This password reset link is invalid or has expired")
+
+    def test_logged_in_user_does_not_see_reset_link(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("home_page"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("password_reset"))
