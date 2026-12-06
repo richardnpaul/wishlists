@@ -4,7 +4,11 @@ from django.urls import include, path
 
 # Local
 from . import views
-from .forms import StyledPasswordResetForm, StyledSetPasswordForm
+from .forms import LoginForm, StyledPasswordResetForm, StyledSetPasswordForm
+
+
+# The base template's login dropdown expects a login_form in the context.
+LOGIN_FORM_CONTEXT = {"login_form": LoginForm()}
 
 
 urlpatterns = [
@@ -19,12 +23,16 @@ urlpatterns = [
             template_name="accounts/password_reset_form.html",
             email_template_name="accounts/password_reset_email.html",
             subject_template_name="accounts/password_reset_subject.txt",
+            extra_context=LOGIN_FORM_CONTEXT,
         ),
         name="password_reset",
     ),
     path(
         "password_reset/done/",
-        auth_views.PasswordResetDoneView.as_view(template_name="accounts/password_reset_done.html"),
+        auth_views.PasswordResetDoneView.as_view(
+            template_name="accounts/password_reset_done.html",
+            extra_context=LOGIN_FORM_CONTEXT,
+        ),
         name="password_reset_done",
     ),
     path(
@@ -32,12 +40,16 @@ urlpatterns = [
         auth_views.PasswordResetConfirmView.as_view(
             form_class=StyledSetPasswordForm,
             template_name="accounts/password_reset_confirm.html",
+            extra_context=LOGIN_FORM_CONTEXT,
         ),
         name="password_reset_confirm",
     ),
     path(
         "reset/done/",
-        auth_views.PasswordResetCompleteView.as_view(template_name="accounts/password_reset_complete.html"),
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name="accounts/password_reset_complete.html",
+            extra_context=LOGIN_FORM_CONTEXT,
+        ),
         name="password_reset_complete",
     ),
     path("", include("social_django.urls", namespace="social")),

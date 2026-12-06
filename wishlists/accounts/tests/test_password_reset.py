@@ -21,6 +21,22 @@ class PasswordResetTest(TestCase):
             with self.subTest(path=path):
                 self.assertContains(self.client.get(path), reverse("password_reset"))
 
+    def test_reset_pages_render_login_dropdown_fields(self):
+        reset_url = reverse(
+            "password_reset_confirm",
+            kwargs={"uidb64": urlsafe_base64_encode(force_bytes(self.user.pk)), "token": "invalid"},
+        )
+        for path in (
+            reverse("password_reset"),
+            reverse("password_reset_done"),
+            reset_url,
+            reverse("password_reset_complete"),
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, 'placeholder="Enter email address"')
+                self.assertContains(response, 'placeholder="Enter password"')
+
     def test_login_entry_points_hide_social_login(self):
         for path in (reverse("account_login"), reverse("home_page")):
             with self.subTest(path=path):
