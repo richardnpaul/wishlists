@@ -32,10 +32,7 @@
                                     <td class="col-auto col-md-2">{{ item.get_priority_display }}</td>
                                     {% if user == wishlist.owner %}
                                     <td class="col-auto col-md-1">
-                                        <form method="POST" action="{% url 'edit_list_item' item.uuid %}">
-                                            {% csrf_token %}
-                                            <input class="form-control btn btn-primary" type="submit" value="Edit" role="button" />
-                                        </form>
+                                        <a href="{% url 'edit_list_item' item.uuid %}" class="form-control btn btn-primary" role="button">Edit</a>
                                     </td>
                                     {% elif not item.gifter %}
                                     <td class="col-auto col-md-1">

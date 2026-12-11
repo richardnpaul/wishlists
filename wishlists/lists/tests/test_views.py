@@ -220,3 +220,46 @@ class AuthorizationTest(TestCase):
         self.item.refresh_from_db()
         self.assertEqual(self.item.text, "Updated Item")
         self.assertEqual(self.item.priority, "2")
+
+
+class EditItemPageTest(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="owner", password="password")
+        self.wishlist = Wishlist.objects.create(owner=self.owner, title="Owner's Wishlist")
+        self.item = Item.objects.create(
+            text="Owner Item",
+            url="https://example.com/",
+            price="9.99",
+            priority="2",
+            notes="Blue",
+            wishlist=self.wishlist,
+        )
+        self.edit_url = f"/wishlists/item/{self.item.uuid}/edit/"
+        self.client.force_login(self.owner)
+
+    def test_item_page_links_to_edit_page(self):
+        response = self.client.get(f"/wishlists/item/{self.item.uuid}/")
+        self.assertContains(response, f'<a href="{self.edit_url}"')
+        self.assertNotContains(response, f'<form method="POST" action="{self.edit_url}"')
+
+    def test_edit_page_is_prefilled_with_item(self):
+        response = self.client.get(self.edit_url)
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertFalse(form.is_bound)
+        self.assertContains(response, 'value="Owner Item"')
+        self.assertContains(response, 'value="https://example.com/"')
+        self.assertContains(response, 'value="9.99"')
+        self.assertContains(response, "Blue</textarea>")
+        self.assertContains(response, '<option value="2" selected>')
+
+    def test_edit_form_submits_to_edit_page(self):
+        response = self.client.get(self.edit_url)
+        self.assertContains(response, f'<form method="POST" action="{self.edit_url}">')
+
+    def test_invalid_edit_shows_errors_and_keeps_item(self):
+        response = self.client.post(self.edit_url, data={"text": "", "priority": "2"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "You can&#x27;t have an empty wishlist item")
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.text, "Owner Item")
