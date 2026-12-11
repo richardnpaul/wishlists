@@ -1,6 +1,6 @@
 {% extends 'base.form.html' %}
 
-{% block form_action %}{% url 'save_list_item' item.uuid %}{% endblock %}
+{% block form_action %}{% url 'edit_list_item' item.uuid %}{% endblock %}
 
                         {% block table %}
                         <table class="table table-hover table-responsive-md">
