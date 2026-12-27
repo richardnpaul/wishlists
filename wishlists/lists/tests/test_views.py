@@ -160,6 +160,50 @@ class ListViewTest(TestCase):
         self.assertEqual(new_item.wishlist, correct_wishlist)
 
 
+class ItemNotesTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = User.objects.create_user(username="owner", first_name="Alex")
+        cls.viewer = User.objects.create_user(username="viewer")
+        cls.wishlist = Wishlist.objects.create(owner=cls.owner, title="Winter", is_private=False)
+        cls.item = Item.objects.create(
+            wishlist=cls.wishlist, text="Scarf", url="https://example.com/scarf", notes="Green & blue\n<size M>"
+        )
+        Item.objects.create(wishlist=cls.wishlist, text="Mug", notes="")
+
+    def test_only_items_with_notes_have_a_disclosure(self):
+        for user in (None, self.owner, self.viewer):
+            with self.subTest(user=user):
+                if user:
+                    self.client.force_login(user)
+                response = self.client.get(self.wishlist.get_absolute_url())
+                self.assertContains(response, "<details", count=1)
+                self.assertContains(response, "<summary", count=1)
+                self.assertContains(response, "Notes")
+                self.assertContains(response, "Green &amp; blue<br>&lt;size M&gt;")
+                self.assertContains(response, '<a href="https://example.com/scarf">Scarf</a>', html=True)
+
+    def test_notes_are_available_on_item_and_edit_pages(self):
+        self.client.force_login(self.owner)
+        for url in (
+            self.item.get_absolute_url(),
+            f"/wishlists/item/{self.item.uuid}/edit/",
+            f"/wishlists/{self.wishlist.uuid}/edit/",
+        ):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "<summary", count=1)
+
+    def test_purchases_keep_the_recipient_and_notes(self):
+        self.item.gifter = self.viewer
+        self.item.save()
+        self.client.force_login(self.viewer)
+        for url in ("/wishlists/items/", "/wishlists/items/return/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "Scarf (Alex)")
+                self.assertContains(response, "<summary", count=1)
+
+
 class AuthorizationTest(TestCase):
     def setUp(self):
         self.owner = User.objects.create_user(username="owner", password="password")
