@@ -1,0 +1,9 @@
+{% if item.url %}<a href="{{ item.url }}">{% endif %}
+{{ item.text }}{% if show_owner %} ({{ item.wishlist.owner.first_name }}){% endif %}
+{% if item.url %}</a>{% endif %}
+{% if item.notes %}
+<details class="mt-1">
+    <summary class="py-2 font-weight-bold">Notes<span class="sr-only"> for {{ item.text }}</span></summary>
+    <div class="d-inline-block text-left text-break">{{ item.notes|linebreaksbr }}</div>
+</details>
+{% endif %}

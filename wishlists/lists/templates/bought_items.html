@@ -21,12 +21,8 @@
                             {{ formset.management_form }}
                             {% for form in formset %}
                             <tr class="text-center">
-                                <td class="col-auto col-md-6" {% if form.notes %}data-toggle="tooltip" data-placement="right" title="{{ form.notes.value }}"{% endif %}>
-                                {% if form.url.value %}
-                                    <a href="{{ form.url.value }}">{{ form.text.value }} ({{ form.instance.wishlist.owner.first_name }})</a>
-                                {% else %}
-                                    {{ form.text.value }} ({{ form.instance.wishlist.owner.first_name }})
-                                {% endif %}
+                                <td class="col-auto col-md-6">
+                                    {% include "item_description.html" with item=form.instance show_owner=True only %}
                                     <span class="d-none">
                                         {{ form.text }}{{ form.text.errors }}
                                         {{ form.url }}{{ form.url.errors }}
