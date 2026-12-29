@@ -9,6 +9,9 @@
                             <div class="form-group">
                                 {% csrf_token %}
                                 {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+                                {% if login_form.non_field_errors %}
+                                <div class="alert alert-danger" role="alert">{{ login_form.non_field_errors }}</div>
+                                {% endif %}
                                 <div class="form-row m-2">
                                     {{ login_form.email }}
                                 </div>
