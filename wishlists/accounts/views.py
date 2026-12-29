@@ -59,6 +59,14 @@ def account_login(request):
                     else:
                         request.session.set_expiry(0)
                     return HttpResponseRedirect(next_url)
+
+            # Give the same guidance for every authentication failure: callers
+            # must not learn whether an account exists or has been activated.
+            login_form.add_error(
+                None,
+                "Unable to sign in. Check your email address and password. "
+                "If you recently registered, check your email (including spam) for the account activation link.",
+            )
     else:
         login_form = LoginForm()
     return render(request, "login.html", {"login_form": login_form, "next": _requested_next(request)})
