@@ -12,6 +12,21 @@ from django.urls import reverse
 
 INVITE_SALT = "lists.group-invite"
 
+# Currencies a wishlist owner can attach to an item price. The keys are stored
+# in the database; the values are the symbols rendered next to the price.
+CURRENCY_CHOICES = (
+    ("", "No currency"),
+    ("GBP", "£ (GBP)"),
+    ("USD", "$ (USD)"),
+    ("EUR", "€ (EUR)"),
+)
+
+CURRENCY_SYMBOLS = {
+    "GBP": "£",
+    "USD": "$",
+    "EUR": "€",
+}
+
 
 class InvalidInvite(Exception):
     """Raised for a tampered, expired, reset, or orphaned group invite token."""
@@ -138,6 +153,7 @@ class Item(models.Model):
     uuid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False, db_index=True, max_length=32)
     url = models.URLField(max_length=500, blank=True, default="")
     price = models.DecimalField(null=True, blank=True, decimal_places=2, max_digits=16)
+    currency = models.CharField(max_length=3, blank=True, default="", choices=CURRENCY_CHOICES)
     priority = models.CharField(default="3", choices=PRIORITY_CHOICES, max_length=1)
     notes = models.TextField(null=True, blank=True)
     wishlist = models.ForeignKey(Wishlist, default=None, on_delete=models.CASCADE)
@@ -165,3 +181,14 @@ class Item(models.Model):
     @property
     def wishlist_title(self):
         return self.wishlist.title
+
+    @property
+    def currency_symbol(self):
+        return CURRENCY_SYMBOLS.get(self.currency, "")
+
+    @property
+    def price_display(self):
+        """The price with its currency symbol, or an empty string when unset."""
+        if self.price is None:
+            return ""
+        return f"{self.currency_symbol}{self.price}"

@@ -1,3 +1,6 @@
+# Standard Library Imports
+from decimal import Decimal
+
 # Django Imports
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -27,6 +30,34 @@ class ItemFormTest(TestCase):
         self.assertEqual(new_item, Item.objects.first())
         self.assertEqual(new_item.text, "do me")
         self.assertEqual(new_item.wishlist, wishlist)
+
+    def test_price_rejects_currency_symbols(self):
+        form = ItemForm(data={"text": "do me", "price": "£9.99"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("price", form.errors)
+
+    def test_price_rejects_too_many_decimal_places(self):
+        form = ItemForm(data={"text": "do me", "price": "9.999"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("price", form.errors)
+
+    def test_form_saves_currency_and_renders_price_with_symbol(self):
+        user = User.objects.create_user(username="currencyuser", password="testpassword123")
+        wishlist = Wishlist.objects.create(owner=user, title="Test Wishlist")
+        form = ItemForm(data={"text": "do me", "price": "9.99", "currency": "GBP"})
+        self.assertTrue(form.is_valid(), form.errors)
+        item = form.save(for_list=wishlist, as_user=user)
+        self.assertEqual(item.price, Decimal("9.99"))
+        self.assertEqual(item.currency, "GBP")
+        self.assertEqual(item.price_display, "£9.99")
+
+    def test_price_display_without_currency(self):
+        user = User.objects.create_user(username="currencyuser2", password="testpassword123")
+        wishlist = Wishlist.objects.create(owner=user, title="Test Wishlist")
+        form = ItemForm(data={"text": "do me", "price": "10"})
+        self.assertTrue(form.is_valid(), form.errors)
+        item = form.save(for_list=wishlist, as_user=user)
+        self.assertEqual(item.price_display, "10")
 
 
 class WishListFormTest(TestCase):
