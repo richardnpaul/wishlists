@@ -2,7 +2,7 @@
 from django import forms
 
 # Local
-from .models import Group, Item, Wishlist
+from .models import CURRENCY_CHOICES, Group, Item, Wishlist
 
 
 EMPTY_ITEM_ERROR = "You can't have an empty wishlist item"
@@ -112,7 +112,21 @@ class ItemForm(forms.ModelForm):
             }
         ),
     )
-    price = forms.DecimalField(required=False, widget=forms.NumberInput(attrs={"class": "form-control"}))
+    price = forms.DecimalField(
+        required=False,
+        max_digits=16,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+        error_messages={
+            "invalid": "Enter a number without a currency symbol, e.g. 9.99. Choose the currency below instead."
+        },
+    )
+    currency = forms.ChoiceField(
+        choices=CURRENCY_CHOICES,
+        required=False,
+        initial="",
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
     priority = forms.ChoiceField(
         choices=Item.PRIORITY_CHOICES,
         initial="3",
@@ -123,7 +137,7 @@ class ItemForm(forms.ModelForm):
 
     class Meta:
         model = Item
-        fields = ("text", "url", "price", "priority", "notes")
+        fields = ("text", "url", "price", "currency", "priority", "notes")
         widgets = {
             "text": forms.TextInput(
                 attrs={

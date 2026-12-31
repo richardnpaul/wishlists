@@ -37,7 +37,7 @@
                             {% for item in wishlist.item_set.all %}
                             <tr class="text-center">
                                 <td class="col-7" {% if item.notes %}data-toggle="tooltip" data-placement="right" title="{{ item.notes }}"{% endif %}>{% if item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</td>
-                                <td class="col-1">{% if item.price %}{{ item.price }}{% endif %}</td>
+                                <td class="col-1">{% if item.price %}{{ item.price_display }}{% endif %}</td>
                                 <td class="col-2">{{ item.get_priority_display }}</td>
                                 <td class="col-2"><a href="{% url 'view_list_item' item.uuid %}" class="btn btn-primary" role="button">View</a></td>
                             </tr>
@@ -47,7 +47,7 @@
                                 {% if not item.gifter %}
                             <tr class="text-center">
                                 <td class="col-7" {% if item.notes %}data-toggle="tooltip" data-placement="right" title="{{ item.notes }}"{% endif %}>{% if item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</td>
-                                <td class="col-1">{% if item.price %}{{ item.price }}{% endif %}</td>
+                                <td class="col-1">{% if item.price %}{{ item.price_display }}{% endif %}</td>
                                 <td class="col-2">{{ item.get_priority_display }}</td>
                                 <td class="col-1"><a href="{% url 'view_list_item' item.uuid %}" class="btn btn-primary" role="button">View</a></td>
                                 <td class="col-1">
